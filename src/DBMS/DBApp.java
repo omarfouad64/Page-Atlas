@@ -157,6 +157,34 @@ public class DBApp
         return result;
     }
 
+    public static void createBitMapIndex(String tableName, String colName) 
+    {
+
+    }
+
+    public static String getValueBits(String tableName, String colName, String value) 
+    {
+
+        return "";
+    }
+
+    public static ArrayList<String[]> selectIndex(String tableName, String[] cols, String[] vals) 
+    {
+
+        return new ArrayList<String[]>();
+    }
+
+    public static ArrayList<String[]> validateRecords(String tableName) 
+    {
+
+        return new ArrayList<String[]>();
+    }
+
+    public static void recoverRecords(String tableName, ArrayList<String[]> missing) 
+    {
+
+    }
+
     public static String getFullTrace(String tableName) 
     {
         Table t = FileManager.loadTable(tableName);
