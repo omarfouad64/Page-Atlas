@@ -44,7 +44,20 @@ public class DBApp
         t.incrementRecordsCount();
         
         FileManager.storeTablePage(tableName, currentPageIndex, p);
-        
+
+        // (MS2 Addition): Update any existing indexes with the newly inserted value
+        for (String col : t.getIndexedColumns()) {
+            BitmapIndex index = FileManager.loadTableIndex(tableName, col);
+            int colIdx = -1;
+            for (int i = 0; i < t.getColumnsNames().length; i++) {
+                if (t.getColumnsNames()[i].equals(col)) { colIdx = i; break; }
+            }
+            if (colIdx != -1) {
+                index.appendValue(record[colIdx]);
+                FileManager.storeTableIndex(tableName, col, index);
+            }
+        }
+
         long timeTaken = System.currentTimeMillis() - startTime;
         t.addTrace("Inserted: " + Arrays.toString(record) + ", at page number:" + currentPageIndex + ", execution time (mil):" + timeTaken);
         FileManager.storeTable(tableName, t);
@@ -159,30 +172,227 @@ public class DBApp
 
     public static void createBitMapIndex(String tableName, String colName) 
     {
+        long startTime = System.currentTimeMillis();
+        Table t = FileManager.loadTable(tableName);
+        if (t == null || t.getIndexedColumns().contains(colName)) return;
 
+        BitmapIndex index = new BitmapIndex(colName);
+        int colIdx = -1;
+        String[] tableCols = t.getColumnsNames();
+        for (int i = 0; i < tableCols.length; i++) {
+            if (tableCols[i].equals(colName)) { colIdx = i; break; }
+        }
+
+        if (colIdx != -1) {
+            for (int i = 0; i < t.getPageCount(); i++) {
+                Page p = FileManager.loadTablePage(tableName, i);
+                if (p != null) {
+                    for (String[] rec : p.getRecords()) {
+                        index.appendValue(rec[colIdx]);
+                    }
+                }
+            }
+        }
+
+        FileManager.storeTableIndex(tableName, colName, index);
+        t.addIndexedColumn(colName);
+
+        long timeTaken = System.currentTimeMillis() - startTime;
+        t.addTrace("Index created for column: " + colName + ", execution time (mil):" + timeTaken);
+        FileManager.storeTable(tableName, t);
     }
 
     public static String getValueBits(String tableName, String colName, String value) 
     {
-
+        BitmapIndex index = FileManager.loadTableIndex(tableName, colName);
+        if (index != null) {
+            return index.getBits(value);
+        }
         return "";
     }
 
     public static ArrayList<String[]> selectIndex(String tableName, String[] cols, String[] vals) 
     {
+        long startTime = System.currentTimeMillis();
+        Table t = FileManager.loadTable(tableName);
+        if (t == null) return new ArrayList<>();
 
-        return new ArrayList<String[]>();
+        ArrayList<String> indexed = new ArrayList<>();
+        ArrayList<String> nonIndexed = new ArrayList<>();
+        ArrayList<String> indexedVals = new ArrayList<>();
+        ArrayList<String> nonIndexedVals = new ArrayList<>();
+
+        for (int i = 0; i < cols.length; i++) {
+            if (t.getIndexedColumns().contains(cols[i])) {
+                indexed.add(cols[i]);
+                indexedVals.add(vals[i]);
+            } else {
+                nonIndexed.add(cols[i]);
+                nonIndexedVals.add(vals[i]);
+            }
+        }
+
+        ArrayList<String[]> result = new ArrayList<>();
+        int indexedSelectionCount = 0;
+
+        if (indexed.isEmpty()) 
+        {
+            // Linear Fallback Scenario (No indexes exist)
+            int[] targetIndices = new int[cols.length];
+            String[] tableCols = t.getColumnsNames();
+            for (int i = 0; i < cols.length; i++) {
+                for (int j = 0; j < tableCols.length; j++) {
+                    if (cols[i].equals(tableCols[j])) { targetIndices[i] = j; break; }
+                }
+            }
+            for (int i = 0; i < t.getPageCount(); i++) {
+                Page p = FileManager.loadTablePage(tableName, i);
+                if (p != null) {
+                    for (String[] record : p.getRecords()) {
+                        boolean match = true;
+                        for (int c = 0; c < targetIndices.length; c++) {
+                            if (!record[targetIndices[c]].equals(vals[c])) { match = false; break; }
+                        }
+                        if (match) result.add(record);
+                    }
+                }
+            }
+        } 
+        else 
+        {
+            // Scenario: Some or All Indexed
+            String finalBits = null;
+            // AND the bitstreams
+            for (int i = 0; i < indexed.size(); i++) {
+                BitmapIndex bIndex = FileManager.loadTableIndex(tableName, indexed.get(i));
+                String bits = bIndex.getBits(indexedVals.get(i));
+                if (finalBits == null) {
+                    finalBits = bits;
+                } else {
+                    StringBuilder sb = new StringBuilder();
+                    for (int k = 0; k < finalBits.length(); k++) {
+                        if (finalBits.charAt(k) == '1' && bits.charAt(k) == '1') {
+                            sb.append('1');
+                        } else {
+                            sb.append('0');
+                        }
+                    }
+                    finalBits = sb.toString();
+                }
+            }
+
+            int[] nonTargetIndices = new int[nonIndexed.size()];
+            String[] tableCols = t.getColumnsNames();
+            for (int i = 0; i < nonIndexed.size(); i++) {
+                for (int j = 0; j < tableCols.length; j++) {
+                    if (nonIndexed.get(i).equals(tableCols[j])) {
+                        nonTargetIndices[i] = j; break;
+                    }
+                }
+            }
+
+            // Cross-reference bitstream with page layout
+            for (int i = 0; i < finalBits.length(); i++) {
+                if (finalBits.charAt(i) == '1') {
+                    indexedSelectionCount++;
+                    int pageNum = i / dataPageSize;
+                    int recNum = i % dataPageSize;
+                    Page p = FileManager.loadTablePage(tableName, pageNum);
+                    if (p != null && recNum < p.getRecords().size()) {
+                        String[] record = p.getRecords().get(recNum);
+                        boolean match = true;
+                        for (int c = 0; c < nonTargetIndices.length; c++) {
+                            if (!record[nonTargetIndices[c]].equals(nonIndexedVals.get(c))) {
+                                match = false; break;
+                            }
+                        }
+                        if (match) result.add(record);
+                    }
+                }
+            }
+        }
+
+        long timeTaken = System.currentTimeMillis() - startTime;
+        StringBuilder trace = new StringBuilder("Select index condition: ");
+        trace.append(Arrays.toString(cols)).append("->").append(Arrays.toString(vals));
+        if (!indexed.isEmpty()) {
+            trace.append(", Indexed columns: ").append(indexed.toString());
+            trace.append(", Indexed selection count: ").append(indexedSelectionCount);
+        }
+        if (!nonIndexed.isEmpty()) {
+            trace.append(", Non Indexed: ").append(nonIndexed.toString());
+        }
+        trace.append(", Final count: ").append(result.size());
+        trace.append(", execution time (mil):").append(timeTaken);
+
+        t.addTrace(trace.toString());
+        FileManager.storeTable(tableName, t);
+
+        return result;
     }
 
     public static ArrayList<String[]> validateRecords(String tableName) 
     {
+        Table t = FileManager.loadTable(tableName);
+        if (t == null) return new ArrayList<>();
 
-        return new ArrayList<String[]>();
+        int missingCount = 0;
+        ArrayList<String[]> dummyList = new ArrayList<>();
+
+        for (int i = 0; i < t.getPageCount(); i++) {
+            Page p = FileManager.loadTablePage(tableName, i);
+            if (p == null) {
+                // Determine how many records are lost with this missing page chunk
+                int expectedRecords = dataPageSize;
+                if (i == t.getPageCount() - 1) { // If it's the last page, it might not be full
+                    expectedRecords = t.getRecordsCount() % dataPageSize;
+                    if (expectedRecords == 0 && t.getRecordsCount() > 0) {
+                        expectedRecords = dataPageSize;
+                    }
+                }
+                missingCount += expectedRecords;
+                for (int j = 0; j < expectedRecords; j++) {
+                    dummyList.add(new String[t.getColumnsNames().length]); 
+                }
+            }
+        }
+
+        t.addTrace("Validating records: " + missingCount + " records missing.");
+        FileManager.storeTable(tableName, t);
+        return dummyList;
     }
 
     public static void recoverRecords(String tableName, ArrayList<String[]> missing) 
     {
+        Table t = FileManager.loadTable(tableName);
+        if (t == null) return;
 
+        ArrayList<Integer> deletedPages = new ArrayList<>();
+        int missingIndex = 0;
+
+        for (int i = 0; i < t.getPageCount(); i++) {
+            Page p = FileManager.loadTablePage(tableName, i);
+            if (p == null) {
+                deletedPages.add(i);
+                Page newPage = new Page();
+                int expectedRecords = dataPageSize;
+                if (i == t.getPageCount() - 1) {
+                    expectedRecords = t.getRecordsCount() % dataPageSize;
+                    if (expectedRecords == 0 && t.getRecordsCount() > 0) {
+                        expectedRecords = dataPageSize;
+                    }
+                }
+                
+                // Read from the passed missing records sequentially to rebuild page chunk
+                for (int j = 0; j < expectedRecords && missingIndex < missing.size(); j++) {
+                    newPage.addRecord(missing.get(missingIndex++));
+                }
+                FileManager.storeTablePage(tableName, i, newPage);
+            }
+        }
+
+        t.addTrace("Recovering " + missing.size() + " records in pages: " + deletedPages.toString() + ".");
+        FileManager.storeTable(tableName, t);
     }
 
     public static String getFullTrace(String tableName) 
@@ -201,66 +411,6 @@ public class DBApp
 
     public static void main(String[] args) throws IOException 
     {
-        String[] cols = {"id","name","major","semester","gpa"};
-        createTable("student", cols);
-        String[] r1 = {"1", "stud1", "CS", "5", "0.9"};
-        insert("student", r1);
 
-        String[] r2 = {"2", "stud2", "BI", "7", "1.2"};
-        insert("student", r2);
-
-        String[] r3 = {"3", "stud3", "CS", "2", "2.4"};
-        insert("student", r3);
-
-        String[] r4 = {"4", "stud4", "DMET", "9", "1.2"};
-        insert("student", r4);
-
-        String[] r5 = {"5", "stud5", "BI", "4", "3.5"};
-        insert("student", r5);
-
-
-        System.out.println("Output of selecting the whole table content:");
-        ArrayList<String[]> result1 = select("student");
-        for (String[] array : result1) {
-            for (String str : array) {
-                System.out.print(str + " ");
-            }
-        System.out.println();
-        }
-
-        System.out.println("--------------------------------");
-        System.out.println("Output of selecting the output by position:");
-        ArrayList<String[]> result2 = select("student", 1, 1);
-        for (String[] array : result2) {
-            for (String str : array) {
-                System.out.print(str + " ");
-            }
-        System.out.println();
-        }
-
-        System.out.println("--------------------------------");
-        System.out.println("Output of selecting the output by column condition:");
-        ArrayList<String[]> result3 = select("student", new String[]{"gpa"}, new
-        String[]{"1.2"});
-        for (String[] array : result3) {
-            for (String str : array) {
-                System.out.print(str + " ");
-            }
-        System.out.println();
-        }
-
-        System.out.println("--------------------------------");
-        System.out.println("Full Trace of the table:");
-        System.out.println(getFullTrace("student"));
-        System.out.println("--------------------------------");
-        System.out.println("Last Trace of the table:");
-        System.out.println(getLastTrace("student"));
-        System.out.println("--------------------------------");
-        System.out.println("The trace of the Tables Folder:");
-        System.out.println(FileManager.trace());
-        FileManager.reset();
-        System.out.println("--------------------------------");
-        System.out.println("The trace of the Tables Folder after resetting:");
-        System.out.println(FileManager.trace());
     }
 }
