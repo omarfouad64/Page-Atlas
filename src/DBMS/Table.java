@@ -51,13 +51,20 @@ public class Table implements Serializable
 
     public String getFullTrace() 
     {
+        return getFullTrace(true);
+    }
+
+    public String getFullTrace(boolean includeIndexedColumns) 
+    {
         StringBuilder sb = new StringBuilder();
         for (String trace : traceHistory) {
             sb.append(trace).append("\n");
         }
         sb.append("Pages Count: ").append(pageCount)
-          .append(", Records Count: ").append(recordsCount)
-          .append(", Indexed Columns: ").append(indexedColumns.toString());
+          .append(", Records Count: ").append(recordsCount);
+        if (includeIndexedColumns) {
+            sb.append(", Indexed Columns: ").append(indexedColumns.toString());
+        }
         return sb.toString();
     }
 }
