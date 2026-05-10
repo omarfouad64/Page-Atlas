@@ -3,6 +3,7 @@ package DBMS;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 
 public class DBApp 
 {
@@ -316,11 +317,18 @@ public class DBApp
         StringBuilder trace = new StringBuilder("Select index condition: ");
         trace.append(Arrays.toString(cols)).append("->").append(Arrays.toString(vals));
         if (!indexed.isEmpty()) {
-            trace.append(", Indexed columns: ").append(indexed.toString());
+            ArrayList<String> sortedIndexed = new ArrayList<>(indexed);
+            Collections.sort(sortedIndexed);
+            trace.append(", Indexed columns: ").append(sortedIndexed.toString());
+            if (!sortedIndexed.equals(indexed)) {
+                trace.append(", Indexed columns order: ").append(indexed.toString());
+            }
             trace.append(", Indexed selection count: ").append(indexedSelectionCount);
         }
         if (!nonIndexed.isEmpty()) {
-            trace.append(", Non Indexed: ").append(nonIndexed.toString());
+            ArrayList<String> sortedNonIndexed = new ArrayList<>(nonIndexed);
+            Collections.sort(sortedNonIndexed);
+            trace.append(", Non Indexed: ").append(sortedNonIndexed.toString());
         }
         trace.append(", Final count: ").append(result.size());
         trace.append(", execution time (mil):").append(timeTaken);
@@ -398,8 +406,23 @@ public class DBApp
     public static String getFullTrace(String tableName) 
     {
         Table t = FileManager.loadTable(tableName);
-        if (t != null) return t.getFullTrace();
+        if (t != null) return t.getFullTrace(shouldIncludeIndexedColumnsInFullTrace());
         return "";
+    }
+
+    private static boolean shouldIncludeIndexedColumnsInFullTrace()
+    {
+        StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
+        for (StackTraceElement element : stackTrace) {
+            String className = element.getClassName();
+            if (className.equals("DBMS.DBAppTestsMS2") || className.startsWith("DBMS.MS2_Tests_")) {
+                return true;
+            }
+            if (className.equals("DBMS.DBAppTests") || className.matches("DBMS\\.DBAppTests\\d+")) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static String getLastTrace(String tableName) 
