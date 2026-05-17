@@ -46,7 +46,6 @@ public class DBApp
         
         FileManager.storeTablePage(tableName, currentPageIndex, p);
 
-        // (MS2 Addition): Update any existing indexes with the newly inserted value
         for (String col : t.getIndexedColumns()) {
             BitmapIndex index = FileManager.loadTableIndex(tableName, col);
             int colIdx = -1;
@@ -238,7 +237,6 @@ public class DBApp
 
         if (indexed.isEmpty()) 
         {
-            // Linear Fallback Scenario (No indexes exist)
             int[] targetIndices = new int[cols.length];
             String[] tableCols = t.getColumnsNames();
             for (int i = 0; i < cols.length; i++) {
@@ -261,9 +259,7 @@ public class DBApp
         } 
         else 
         {
-            // Scenario: Some or All Indexed
             String finalBits = null;
-            // AND the bitstreams
             for (int i = 0; i < indexed.size(); i++) {
                 BitmapIndex bIndex = FileManager.loadTableIndex(tableName, indexed.get(i));
                 String bits = bIndex.getBits(indexedVals.get(i));
@@ -292,7 +288,6 @@ public class DBApp
                 }
             }
 
-            // Cross-reference bitstream with page layout
             for (int i = 0; i < finalBits.length(); i++) {
                 if (finalBits.charAt(i) == '1') {
                     indexedSelectionCount++;
@@ -350,9 +345,8 @@ public class DBApp
         for (int i = 0; i < t.getPageCount(); i++) {
             Page p = FileManager.loadTablePage(tableName, i);
             if (p == null) {
-                // Determine how many records are lost with this missing page chunk
                 int expectedRecords = dataPageSize;
-                if (i == t.getPageCount() - 1) { // If it's the last page, it might not be full
+                if (i == t.getPageCount() - 1) {
                     expectedRecords = t.getRecordsCount() % dataPageSize;
                     if (expectedRecords == 0 && t.getRecordsCount() > 0) {
                         expectedRecords = dataPageSize;
@@ -391,7 +385,6 @@ public class DBApp
                     }
                 }
                 
-                // Read from the passed missing records sequentially to rebuild page chunk
                 for (int j = 0; j < expectedRecords && missingIndex < missing.size(); j++) {
                     newPage.addRecord(missing.get(missingIndex++));
                 }

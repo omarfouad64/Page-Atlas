@@ -19,7 +19,6 @@ public class BitmapIndex implements Serializable
 
     public void appendValue(String val) 
     {
-        // Append '1' for the matching value, '0' for all others
         for (String key : bitMap.keySet()) {
             if (key.equals(val)) {
                 bitMap.get(key).append("1");
@@ -28,10 +27,8 @@ public class BitmapIndex implements Serializable
             }
         }
         
-        // If the value is entirely new to the index, initialize it
         if (!bitMap.containsKey(val)) {
             StringBuilder sb = new StringBuilder();
-            // Pad with 0s for all previous records
             for (int i = 0; i < size; i++) {
                 sb.append("0");
             }
@@ -46,7 +43,6 @@ public class BitmapIndex implements Serializable
         if (bitMap.containsKey(val)) {
             return bitMap.get(val).toString();
         }
-        // If the value doesn't exist, return a sequence of 0s based on index size
         StringBuilder sb = new StringBuilder();
         for(int i = 0; i < size; i++) {
             sb.append("0");
