@@ -1,0 +1,9 @@
+{
+    "java.project.sourcePaths": ["src"],
+    "java.project.outputPath": "build/editor",
+    "java.project.referencedLibraries": ["build/deps/*.jar"],
+    "files.exclude": {
+        "**/.DS_Store": true,
+        "**/Thumbs.db": true
+    }
+}

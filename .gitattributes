@@ -1,0 +1,9 @@
+*.md text eol=lf
+*.ps1 text eol=lf
+*.jsh text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+*.pdf binary
+*.jpeg binary
