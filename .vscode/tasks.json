@@ -1,0 +1,40 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build Page Atlas",
+            "type": "process",
+            "command": "pwsh",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/workspace.ps1", "-Action", "Build"],
+            "windows": {
+                "command": "${env:WINDIR}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/scripts/workspace.ps1", "-Action", "Build"]
+            },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$javac"
+        },
+        {
+            "label": "Run Page Atlas demo",
+            "type": "process",
+            "command": "pwsh",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/workspace.ps1", "-Action", "Demo"],
+            "windows": {
+                "command": "${env:WINDIR}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/scripts/workspace.ps1", "-Action", "Demo"]
+            },
+            "problemMatcher": "$javac"
+        },
+        {
+            "label": "Run all milestone tests",
+            "type": "process",
+            "command": "pwsh",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/workspace.ps1", "-Action", "Test"],
+            "windows": {
+                "command": "${env:WINDIR}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/scripts/workspace.ps1", "-Action", "Test"]
+            },
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": "$javac"
+        }
+    ]
+}
