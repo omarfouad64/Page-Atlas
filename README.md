@@ -1,6 +1,6 @@
 # Page Atlas
 
-Page Atlas is a Java database engine that stores records in disk-backed pages. Create a table, insert rows, compare sequential and bitmap-assisted selection, and inspect the trace each operation leaves behind. The project covers the first two milestones of the German University in Cairo’s CSEN 604 Databases II project for Spring 2026. [Course reference guide](docs/reference-guide.md)
+Page Atlas is a Java database engine that stores records in disk-backed pages. Use its API to create tables, insert rows, compare sequential and bitmap-assisted selection, and inspect operation traces. The project covers the first two milestones of the German University in Cairo’s Spring 2026 CSEN 604 Databases II course. [Course reference guide](docs/reference-guide.md)
 
 ## Run the demo
 
@@ -101,14 +101,17 @@ All four supplied suites passed in a full local run.
 
 ```text
 .
-├── AGENTS.md                 Workspace instructions
+├── AGENTS.md                Repository instruction entry point
+├── .agents.md               Course contracts and contributor workflow
+├── README.md                Setup, API overview and test results
+├── LICENSE                  MIT license
 ├── .github/                  Pull request template and milestone checks
 ├── .vscode/                  Java settings and workspace tasks
 ├── docs/
 │   ├── documentation-workflow.md
 │   ├── reference-guide.md    Course requirements mapped to the engine and tests
 │   └── reference-cache/      Searchable PDF extracts, figures, and fingerprints
-├── ref/                     Course specification PDFs by milestone
+├── ref/                     Original course specifications by milestone
 ├── scripts/                 Build, demo, and test entry points
 └── src/DBMS/                Java engine and supplied Milestone 1 and 2 suites
 ```
@@ -119,22 +122,30 @@ All four supplied suites passed in a full local run.
 2. **Plan.** Sequence changes by dependency and identify an observable result for each change.
 3. **Implement.** Preserve the course package and method signatures. Keep file layout and trace formats compatible with the milestone tests.
 4. **Test and review.** Run the affected suite, then the full runner for engine or tooling changes. Review the diff for unintended changes to supplied sources.
-5. **Document.** Update commands, implemented behavior, and the reference trail when they change. [Workspace instructions](AGENTS.md)
+5. **Document.** Update commands, implemented behavior and the reference trail when they change. [Workspace instructions](.agents.md)
 
 ### Branches and commits
 
-Name work branches `<type>/<short-kebab-case-topic>`. Use a scoped Conventional Commits subject in the form `<type>(<scope>): <imperative summary>`. Keep the scope lowercase and omit the trailing period. Use the body for context or observed verification. [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+The first commit is named `Initial commit`. Keep the original GitHub commit when it already uses that subject. Get explicit authorization before rewriting published history.
+
+Name work branches `<type>/<short-kebab-case-topic>`. Use `<type>(<scope>): <imperative summary>` for ordinary commits, with a lowercase scope and no trailing period. Use the body for context and verification. [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 
 | Change | Branch | Commit subject |
 | --- | --- | --- |
 | Workspace tooling and guidance | `chore/workspace-overhaul` | `chore(workspace): overhaul the Page Atlas development environment` |
-| Project overview and contributor guide | `docs/project-guide` | `docs(project): explain the database engine and standardize branch names` |
-| Index report correction | `fix/index-trace` | `fix(trace): align selection traces with both milestone formats` |
+| Documentation and course references | `docs/refresh-project-guide` | `docs(project): refresh the workspace documentation` |
+| Index trace correction | `fix/index-trace` | `fix(trace): align selection traces with both milestone formats` |
 
-Use `feat` for features, `fix` for corrections, `docs` for documentation, `test` for test coverage, `refactor` for structural edits, and `chore` for maintenance.
+Use `feat` for features, `fix` for corrections, `docs` for documentation, `test` for test coverage, `refactor` for structural edits and `chore` for maintenance.
+
+For a merge commit, use `Merge <source> into <target>`. For a pull request, append `(#<number>)` using its actual number. For example, use `Merge main into docs/refresh-project-guide` when updating the topic branch and `Merge docs/refresh-project-guide into main (#12)` when merging that pull request. Check the subject on GitHub before confirming the merge and preserve the change summary in the body.
 
 ## References and license
 
 The course reference guide maps the project’s requirements to Java entry points and supplied tests. The cache manifest records the source fingerprints and the conversion procedure. [Course PDFs](ref/) · [Reference guide](docs/reference-guide.md) · [PDF cache](docs/reference-cache/README.md) · [Documentation workflow](docs/documentation-workflow.md)
 
 The project code is available under the [MIT License](LICENSE). The course documents and supplied test material are attributed to the German University in Cairo.
+
+## Credits
+
+- [omarfouad64 (Fo2sh)](https://github.com/omarfouad64)
